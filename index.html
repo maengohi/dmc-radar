@@ -97,7 +97,7 @@ tr.x td.p { text-decoration: line-through; }
       <svg id="chart" role="img" aria-label="단지별 실거래가 추이"></svg>
       <div class="tip" id="tip"></div>
     </div>
-    <div class="note">점 = 개별 실거래(신고 기준), 선 = 월별 중앙값, 점선 = 목표가. 직거래·해제 건은 선과 판정에서 빠지고 속 빈 점으로만 표시.</div>
+    <div class="note">점 = 개별 실거래(신고 기준), 선 = 월별 중앙값, 점선 = 목표가. 직거래·해제·이상거래(시세 대비 25%↓) 건은 선과 판정에서 빠지고 속 빈 점으로만 표시.</div>
   </div>
 
   <div class="panel">
@@ -113,7 +113,7 @@ const COLORS = ["--series-1", "--series-2", "--series-3"];
 const css = v => getComputedStyle(document.querySelector(".viz-root")).getPropertyValue(v).trim();
 const won = m => { const e = Math.floor(m / 10000), r = m % 10000; return e ? (r ? `${e}억 ${r.toLocaleString()}만` : `${e}억`) : `${r.toLocaleString()}만`; };
 const eok = m => (m / 10000).toFixed(m % 1000 ? 2 : 1).replace(/\.?0+$/, "") + "억";
-const valid = t => !t.cancelled && !t.removed && t.dealingGbn !== "직거래";
+const valid = t => !t.cancelled && !t.removed && !t.outlier && t.dealingGbn !== "직거래";
 const dnum = s => new Date(s + "T00:00:00").getTime();
 const median = a => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : Math.round((s[n / 2 - 1] + s[n / 2]) / 2)) : null; };
 
@@ -225,7 +225,7 @@ function draw() {
     const show = ev => {
       const t = byKey[el.dataset.k], c = DATA.complexes.find(c => c.id === t.complex);
       tip.innerHTML = `<b>${c.name}</b><br>${won(t.price)} · ${t.floor}층 · ${t.area}㎡<br>계약 ${t.date.replaceAll("-", ".")}` +
-        (t.dealingGbn === "직거래" ? "<br>직거래" : "") + (t.cancelled ? `<br>해제됨 ${t.cancelDate || ""}` : "");
+        (t.dealingGbn === "직거래" ? "<br>직거래" : "") + (t.outlier ? "<br>이상거래 의심 · 판정 제외" : "") + (t.cancelled ? `<br>해제됨 ${t.cancelDate || ""}` : "");
       const r = box.getBoundingClientRect(), p = ev.touches ? ev.touches[0] : ev;
       tip.style.display = "block";
       let lx = p.clientX - r.left + 12; if (lx + tip.offsetWidth > r.width) lx = p.clientX - r.left - tip.offsetWidth - 12;
@@ -248,6 +248,7 @@ function table() {
       (t.flags || []).includes("drop") && b.push(`<span class="badge hot">하락</span>`);
       t.dealingGbn === "직거래" && b.push(`<span class="badge">직거래</span>`);
       t.cancelled && b.push(`<span class="badge">해제</span>`);
+      t.outlier && b.push(`<span class="badge">이상거래</span>`);
       t.rgstDate && b.push(`<span class="badge">등기</span>`);
       return `<tr class="${valid(t) ? "" : "x"}"><td>${t.date.replaceAll("-", ".")}</td><td><span class="sw" style="display:inline-block;background:var(${c.color});margin-right:6px"></span>${c.name}</td><td class="r">${t.floor}</td><td class="r">${t.area}</td><td class="r p"><b>${won(t.price)}</b></td><td>${b.join("")}</td></tr>`;
     }).join("");

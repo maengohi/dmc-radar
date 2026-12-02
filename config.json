@@ -16,7 +16,8 @@
         "센트럴아이파크"
       ],
       "exclude": [
-        "임대"
+        "임대",
+        "서대문센트럴"
       ],
       "target_price": 130000,
       "target_label": "13억 미만(12억대)"
@@ -45,5 +46,6 @@
       "target_price": 115000,
       "target_label": "11.5억 미만"
     }
-  ]
+  ],
+  "outlier_pct": 25.0
 }
