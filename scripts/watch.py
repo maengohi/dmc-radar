@@ -231,9 +231,13 @@ def context_for(t, trades, cfg, comp):
     ctx["min12"] = min(w12) if w12 else None
 
     flags = []
+    # 목표가는 이상거래 의심이어도 무조건 알림 (경고 문구만 붙음)
+    if t.get("dealingGbn") != "직거래" and comp.get("target_price") and t["price"] < comp["target_price"]:
+        flags.append("target")
+    elif (t.get("dealingGbn") != "직거래" and not t.get("outlier")
+          and comp.get("watch_price") and t["price"] < comp["watch_price"]):
+        flags.append("watch")
     if t.get("dealingGbn") != "직거래" and not t.get("outlier"):
-        if comp.get("target_price") and t["price"] < comp["target_price"]:
-            flags.append("target")
         if ctx["median6"] and t["price"] <= ctx["median6"] * (1 - cfg["drop_alert_pct"] / 100):
             flags.append("drop")
         if ctx["min12"] is not None and len(w12) >= 3 and t["price"] < ctx["min12"]:
@@ -246,6 +250,8 @@ def format_trade_msg(t, ctx, comp, cfg):
     flags = ctx["flags"]
     if "target" in flags:
         head = f"🚨 <b>목표가 진입 · {comp['name']}</b>"
+    elif "watch" in flags:
+        head = f"🟡 <b>사정권 접근 · {comp['name']}</b>"
     elif flags:
         head = f"📉 <b>하락 신호 · {comp['name']}</b>"
     else:
@@ -262,6 +268,8 @@ def format_trade_msg(t, ctx, comp, cfg):
     tags = []
     if "target" in flags:
         tags.append(f"🎯 {comp.get('target_label', '목표가')}")
+    if "watch" in flags:
+        tags.append(f"🟡 {comp.get('watch_label', '사정권 접근')}")
     if "drop" in flags:
         tags.append(f"↘︎ 중앙값 대비 {cfg['drop_alert_pct']:.0f}%↓")
     if "low" in flags:
@@ -271,7 +279,7 @@ def format_trade_msg(t, ctx, comp, cfg):
     if t.get("dealingGbn") == "직거래":
         lines.append("⚠️ 직거래 — 가족 간 거래일 수 있어 시세 판단에선 제외")
     if t.get("outlier"):
-        lines.append(f"⚠️ 시세보다 {cfg.get('outlier_pct', 25):.0f}% 넘게 낮음 — 지분 거래·특수관계 등 이상거래일 수 있어 판정에서 제외")
+        lines.append(f"⚠️ 시세보다 {cfg.get('outlier_pct', 25):.0f}% 넘게 낮음 — 지분 거래·특수관계 등 이상거래일 수 있음 (하락·신저가 판정에선 제외, 목표가 알림은 그대로)")
     if t.get("correction"):
         lines.append("ℹ️ 기존 신고가 정정된 건일 수 있음")
     return "\n".join(lines)
