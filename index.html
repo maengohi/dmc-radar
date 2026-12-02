@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DMC 실거래 레이더</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-0: #f6f6f4;
+  --surface-1: #ffffff;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --hairline: #e4e4e0;
+  --grid: #efefec;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --alert: #c2410c;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-0: #111111;
+    --surface-1: #191919;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --hairline: #2e2e2e;
+    --grid: #262626;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --alert: #fb923c;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root {
+  min-height: 100vh; background: var(--surface-0); color: var(--text-primary);
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  padding: 28px 20px 60px;
+}
+.wrap { max-width: 1040px; margin: 0 auto; }
+header h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.02em; }
+header p { margin: 0; color: var(--text-secondary); font-size: 13px; }
+.stale { color: var(--alert); font-weight: 600; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 22px 0; }
+.tile { background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 12px; padding: 16px 18px; }
+.tile .nm { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.tile .big { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; margin: 8px 0 2px; font-variant-numeric: tabular-nums; }
+.tile .sub { font-size: 12.5px; color: var(--text-secondary); line-height: 1.6; font-variant-numeric: tabular-nums; }
+.tile .gap { margin-top: 8px; font-size: 12.5px; padding-top: 8px; border-top: 1px solid var(--hairline); }
+.tile .gap b.hit { color: var(--alert); }
+.panel { background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+.panel h2 { font-size: 15px; margin: 0 0 12px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.seg { display: inline-flex; border: 1px solid var(--hairline); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: transparent; color: var(--text-secondary); padding: 6px 12px; font: inherit; font-size: 12.5px; cursor: pointer; }
+.seg button.on { background: var(--text-primary); color: var(--surface-1); }
+.chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--hairline); border-radius: 999px; padding: 5px 11px; font-size: 12.5px; cursor: pointer; background: transparent; color: var(--text-primary); font: inherit; font-size: 12.5px; }
+.chip.off { opacity: .4; }
+.chartbox { position: relative; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.55; box-shadow: 0 4px 16px rgba(0,0,0,.12); display: none; white-space: nowrap; z-index: 2; }
+.note { font-size: 12px; color: var(--text-secondary); margin-top: 8px; line-height: 1.6; }
+table { width: 100%; min-width: 600px; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+th { text-align: left; color: var(--text-secondary); font-weight: 500; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--hairline); }
+td { white-space: nowrap; padding: 8px; border-bottom: 1px solid var(--hairline); }
+td.r, th.r { text-align: right; }
+tr.x td { color: var(--text-secondary); }
+tr.x td.p { text-decoration: line-through; }
+.badge { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--hairline); color: var(--text-secondary); margin-left: 4px; }
+.badge.hot { border-color: var(--alert); color: var(--alert); }
+.empty { padding: 40px; text-align: center; color: var(--text-secondary); }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+  <header>
+    <h1>DMC 실거래 레이더</h1>
+    <p id="meta">불러오는 중…</p>
+  </header>
+
+  <div class="tiles" id="tiles"></div>
+
+  <div class="panel">
+    <h2>전용 84㎡ 실거래 추이</h2>
+    <div class="controls">
+      <div class="seg" id="range">
+        <button data-m="12">1년</button><button data-m="24" class="on">2년</button><button data-m="0">전체</button>
+      </div>
+      <div id="chips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+    </div>
+    <div class="chartbox" id="chartbox">
+      <svg id="chart" role="img" aria-label="단지별 실거래가 추이"></svg>
+      <div class="tip" id="tip"></div>
+    </div>
+    <div class="note">점 = 개별 실거래(신고 기준), 선 = 월별 중앙값, 점선 = 목표가. 직거래·해제 건은 선과 판정에서 빠지고 속 빈 점으로만 표시.</div>
+  </div>
+
+  <div class="panel">
+    <h2>최근 거래</h2>
+    <div style="overflow-x:auto"><table id="tbl"></table></div>
+  </div>
+  <div class="note">출처: 국토교통부 아파트 매매 실거래가 상세 자료(공공데이터포털 API). 계약 후 30일 안에 신고되므로 최근 1개월 거래는 계속 추가될 수 있음.</div>
+</div>
+</div>
+
+<script>
+const COLORS = ["--series-1", "--series-2", "--series-3"];
+const css = v => getComputedStyle(document.querySelector(".viz-root")).getPropertyValue(v).trim();
+const won = m => { const e = Math.floor(m / 10000), r = m % 10000; return e ? (r ? `${e}억 ${r.toLocaleString()}만` : `${e}억`) : `${r.toLocaleString()}만`; };
+const eok = m => (m / 10000).toFixed(m % 1000 ? 2 : 1).replace(/\.?0+$/, "") + "억";
+const valid = t => !t.cancelled && !t.removed && t.dealingGbn !== "직거래";
+const dnum = s => new Date(s + "T00:00:00").getTime();
+const median = a => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : Math.round((s[n / 2 - 1] + s[n / 2]) / 2)) : null; };
+
+let DATA, months = 24, hidden = new Set();
+
+fetch("data/trades.json?t=" + Date.now()).then(r => r.json()).then(d => { DATA = d; init(); })
+  .catch(() => { document.getElementById("meta").textContent = "아직 데이터가 없어. GitHub Actions에서 첫 실행을 돌려줘."; });
+
+function init() {
+  const up = new Date(DATA.updated);
+  const hrs = (Date.now() - up) / 36e5;
+  document.getElementById("meta").innerHTML =
+    `${DATA.lawd} · 전용 ${DATA.area[0]}~${DATA.area[1]}㎡ · 마지막 확인 ${up.toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" })}` +
+    (hrs > 30 ? ` · <span class="stale">⚠ 하루 넘게 업데이트 안 됨</span>` : "");
+  DATA.complexes.forEach((c, i) => c.color = COLORS[i % COLORS.length]);
+  tiles(); chips(); draw(); table();
+  let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(draw, 150); });
+  document.querySelectorAll("#range button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#range button").forEach(x => x.classList.toggle("on", x === b));
+    months = +b.dataset.m; draw();
+  });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { tiles(); chips(); draw(); });
+}
+
+function ctxOf(cid) {
+  const v = DATA.trades.filter(t => t.complex === cid && valid(t)).sort((a, b) => a.date < b.date ? -1 : 1);
+  const last = v[v.length - 1];
+  if (!last) return { last: null };
+  const cut = new Date(dnum(last.date)); cut.setMonth(cut.getMonth() - 6);
+  const w = v.filter(t => dnum(t.date) >= cut.getTime());
+  const y = new Date(dnum(last.date)); y.setFullYear(y.getFullYear() - 1);
+  const w12 = v.filter(t => dnum(t.date) >= y.getTime()).map(t => t.price);
+  return { last, med6: median(w.map(t => t.price)), n6: w.length, lo12: w12.length ? Math.min(...w12) : null, hi12: w12.length ? Math.max(...w12) : null };
+}
+
+function tiles() {
+  document.getElementById("tiles").innerHTML = DATA.complexes.map(c => {
+    const x = ctxOf(c.id);
+    if (!x.last) return `<div class="tile"><div class="nm"><span class="sw" style="background:var(${c.color})"></span>${c.name}</div><div class="sub" style="margin-top:10px">84㎡ 거래 없음</div></div>`;
+    const ref = x.med6 ?? x.last.price, gap = ref - c.target_price;
+    const gapTxt = gap <= 0 ? `<b class="hit">목표 ${c.target_label} 도달</b>` : `목표 ${c.target_label}까지 <b>${won(gap)}</b> <span style="color:var(--text-secondary)">· 중앙값 기준</span>`;
+    return `<div class="tile">
+      <div class="nm"><span class="sw" style="background:var(${c.color})"></span>${c.name}</div>
+      <div class="big">${won(x.last.price)}</div>
+      <div class="sub">최근 거래 ${x.last.date.replaceAll("-", ".")} · ${x.last.floor}층<br>
+      6개월 중앙값 ${x.med6 ? won(x.med6) : "-"} (${x.n6}건)<br>
+      1년 범위 ${x.lo12 ? eok(x.lo12) + " ~ " + eok(x.hi12) : "-"}</div>
+      <div class="gap">${gapTxt}</div></div>`;
+  }).join("");
+}
+
+function chips() {
+  document.getElementById("chips").innerHTML = DATA.complexes.map(c =>
+    `<button class="chip ${hidden.has(c.id) ? "off" : ""}" data-id="${c.id}"><span class="sw" style="background:var(${c.color})"></span>${c.name}</button>`).join("");
+  document.querySelectorAll(".chip").forEach(b => b.onclick = () => {
+    hidden.has(b.dataset.id) ? hidden.delete(b.dataset.id) : hidden.add(b.dataset.id);
+    chips(); draw();
+  });
+}
+
+function draw() {
+  const svg = document.getElementById("chart"), W = Math.max(340, document.getElementById("chartbox").clientWidth), narrow = W < 600, H = narrow ? 300 : 380, m = { l: 44, r: narrow ? 84 : 128, t: 16, b: 34 };
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const now = Date.now();
+  const x0 = months ? now - months * 30.44 * 864e5 : Math.min(...DATA.trades.map(t => dnum(t.date)));
+  const vis = DATA.complexes.filter(c => !hidden.has(c.id));
+  const pts = DATA.trades.filter(t => !t.removed && dnum(t.date) >= x0 && vis.some(c => c.id === t.complex));
+  if (!pts.length) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="${css("--text-secondary")}" font-size="14">표시할 거래 없음</text>`; return; }
+  const targets = [...new Set(vis.map(c => c.target_price))];
+  let lo = Math.min(...pts.map(t => t.price), ...targets), hi = Math.max(...pts.map(t => t.price));
+  const step = (hi - lo) > 40000 ? 10000 : 5000;
+  lo = Math.floor((lo - 2000) / step) * step; hi = Math.ceil((hi + 2000) / step) * step;
+  const X = t => m.l + (t - x0) / (now - x0) * (W - m.l - m.r);
+  const Y = p => m.t + (1 - (p - lo) / (hi - lo)) * (H - m.t - m.b);
+  const tp = css("--text-secondary"), grid = css("--grid"), surf = css("--surface-1");
+  let s = "";
+  for (let p = lo; p <= hi; p += step) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(p)}" y2="${Y(p)}" stroke="${grid}"/><text x="${m.l - 8}" y="${Y(p) + 4}" text-anchor="end" font-size="11" fill="${tp}">${eok(p)}</text>`;
+  const d = new Date(x0); d.setDate(1); d.setMonth(d.getMonth() + 1);
+  const every = (months && months <= 12 ? 2 : (months && months <= 24 ? 3 : 6)) * (narrow ? 2 : 1);
+  while (d.getTime() <= now) {
+    if (d.getMonth() % every === 0) s += `<text x="${X(d.getTime())}" y="${H - 12}" text-anchor="middle" font-size="11" fill="${tp}">${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, "0")}</text>`;
+    d.setMonth(d.getMonth() + 1);
+  }
+  targets.forEach(tg => {
+    const lab = vis.find(c => c.target_price === tg).target_label;
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(tg)}" y2="${Y(tg)}" stroke="${css("--alert")}" stroke-width="1.5" stroke-dasharray="5 4"/>` +
+      `<text x="${m.l + 6}" y="${Y(tg) - 6}" font-size="11" fill="${tp}" paint-order="stroke" stroke="${surf}" stroke-width="4">목표 ${lab}</text>`;
+  });
+  const ends = [];
+  vis.forEach(c => {
+    const col = css(c.color), mine = pts.filter(t => t.complex === c.id);
+    const byM = {};
+    mine.filter(valid).forEach(t => (byM[t.date.slice(0, 7)] ||= []).push(t.price));
+    const ms = Object.keys(byM).sort().map(k => [dnum(k + "-15"), median(byM[k])]).filter(([t]) => t >= x0);
+    if (ms.length > 1) s += `<path d="${ms.map(([t, p], i) => (i ? "L" : "M") + X(t).toFixed(1) + " " + Y(p).toFixed(1)).join("")}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`;
+    if (ms.length) ends.push({ y: Y(ms[ms.length - 1][1]), name: c.name.replace("DMC", ""), col });
+    mine.forEach(t => {
+      const ok = valid(t);
+      s += `<circle class="dot" data-k="${t.key}" cx="${X(dnum(t.date))}" cy="${Y(t.price)}" r="4.5" fill="${ok ? col : surf}" stroke="${ok ? surf : col}" stroke-width="${ok ? 2 : 1.5}"/>`;
+    });
+  });
+  ends.sort((a, b) => a.y - b.y).forEach((e, i, a) => { if (i && e.y - a[i - 1].y < 14) e.y = a[i - 1].y + 14; });
+  ends.forEach(e => s += `<text x="${W - m.r + 6}" y="${e.y + 4}" font-size="${narrow ? 11 : 12}" font-weight="600" fill="${css("--text-primary")}">${e.name}</text><rect x="${W - m.r - 2}" y="${e.y - 1}" width="6" height="2" fill="${e.col}"/>`);
+  svg.innerHTML = s;
+  const tip = document.getElementById("tip"), box = document.getElementById("chartbox");
+  const byKey = Object.fromEntries(DATA.trades.map(t => [t.key, t]));
+  svg.querySelectorAll(".dot").forEach(el => {
+    el.style.cursor = "pointer";
+    const show = ev => {
+      const t = byKey[el.dataset.k], c = DATA.complexes.find(c => c.id === t.complex);
+      tip.innerHTML = `<b>${c.name}</b><br>${won(t.price)} · ${t.floor}층 · ${t.area}㎡<br>계약 ${t.date.replaceAll("-", ".")}` +
+        (t.dealingGbn === "직거래" ? "<br>직거래" : "") + (t.cancelled ? `<br>해제됨 ${t.cancelDate || ""}` : "");
+      const r = box.getBoundingClientRect(), p = ev.touches ? ev.touches[0] : ev;
+      tip.style.display = "block";
+      let lx = p.clientX - r.left + 12; if (lx + tip.offsetWidth > r.width) lx = p.clientX - r.left - tip.offsetWidth - 12;
+      tip.style.left = lx + "px"; tip.style.top = (p.clientY - r.top - 10) + "px";
+    };
+    el.addEventListener("mousemove", show); el.addEventListener("touchstart", show, { passive: true });
+    el.addEventListener("mouseleave", () => tip.style.display = "none");
+  });
+}
+
+function table() {
+  const rows = [...DATA.trades].filter(t => !t.removed).sort((a, b) => (b.firstSeen || "").localeCompare(a.firstSeen || "") || b.date.localeCompare(a.date)).slice(0, 20)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const name = id => DATA.complexes.find(c => c.id === id);
+  document.getElementById("tbl").innerHTML = `<tr><th>계약일</th><th>단지</th><th class="r">층</th><th class="r">전용</th><th class="r">거래가</th><th></th></tr>` +
+    rows.map(t => {
+      const c = name(t.complex), b = [];
+      (t.flags || []).includes("target") && b.push(`<span class="badge hot">목표가</span>`);
+      (t.flags || []).includes("low") && b.push(`<span class="badge hot">신저가</span>`);
+      (t.flags || []).includes("drop") && b.push(`<span class="badge hot">하락</span>`);
+      t.dealingGbn === "직거래" && b.push(`<span class="badge">직거래</span>`);
+      t.cancelled && b.push(`<span class="badge">해제</span>`);
+      t.rgstDate && b.push(`<span class="badge">등기</span>`);
+      return `<tr class="${valid(t) ? "" : "x"}"><td>${t.date.replaceAll("-", ".")}</td><td><span class="sw" style="display:inline-block;background:var(${c.color});margin-right:6px"></span>${c.name}</td><td class="r">${t.floor}</td><td class="r">${t.area}</td><td class="r p"><b>${won(t.price)}</b></td><td>${b.join("")}</td></tr>`;
+    }).join("");
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+{
+  "lawd_cd": "11410",
+  "lawd_name": "서울 서대문구",
+  "area_min": 82.0,
+  "area_max": 87.0,
+  "backfill_from": "2023-01",
+  "recent_months": 3,
+  "drop_alert_pct": 3.0,
+  "drop_lookback_months": 6,
+  "low_lookback_months": 12,
+  "complexes": [
+    {
+      "id": "ipark",
+      "name": "DMC센트럴아이파크",
+      "match": [
+        "센트럴아이파크"
+      ],
+      "exclude": [
+        "임대"
+      ],
+      "target_price": 130000,
+      "target_label": "13억 미만(12억대)"
+    },
+    {
+      "id": "ecoxi",
+      "name": "DMC에코자이",
+      "match": [
+        "에코자이"
+      ],
+      "exclude": [
+        "임대"
+      ],
+      "target_price": 130000,
+      "target_label": "13억 미만(12억대)"
+    },
+    {
+      "id": "classis",
+      "name": "DMC래미안클라시스",
+      "match": [
+        "클라시스"
+      ],
+      "exclude": [
+        "임대"
+      ],
+      "target_price": 115000,
+      "target_label": "11.5억 미만"
+    }
+  ]
+}

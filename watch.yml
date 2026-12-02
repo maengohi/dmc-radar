@@ -1,0 +1,45 @@
+name: 실거래 감시
+
+on:
+  schedule:
+    # UTC 기준 → 한국시간 08:17, 13:17, 19:17 (정각은 GitHub가 밀려서 일부러 비껴둠)
+    - cron: "17 23 * * *"
+    - cron: "17 4 * * *"
+    - cron: "17 10 * * *"
+  workflow_dispatch:
+    inputs:
+      full_refresh:
+        description: "전체 기간 다시 받기 (1 입력)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 국토부 실거래 조회 + 알림
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          FULL_REFRESH: ${{ github.event.inputs.full_refresh }}
+        run: python3 scripts/watch.py
+
+      - name: 데이터 저장
+        if: always()
+        run: |
+          git config user.name "dmc-watch-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet || git commit -m "data: $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
+          git push
