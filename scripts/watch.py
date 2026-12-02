@@ -83,6 +83,8 @@ def shift_date(iso: str, months: int) -> str:
     m -= months
     while m <= 0:
         y, m = y - 1, m + 12
+    while m > 12:
+        y, m = y + 1, m - 12
     return f"{y:04d}-{m:02d}-{min(d, 28):02d}"
 
 
@@ -192,9 +194,27 @@ def to_records(raw_items, cfg):
 
 
 # ───────────────────────── 판정 ─────────────────────────
-def is_valid(t):
-    """시세 판단에 쓰는 거래: 해제·삭제·직거래 제외."""
+def is_base(t):
     return not t.get("cancelled") and not t.get("removed") and t.get("dealingGbn") != "직거래"
+
+
+def is_valid(t):
+    """시세 판단에 쓰는 거래: 해제·삭제·직거래·이상거래 제외."""
+    return is_base(t) and not t.get("outlier")
+
+
+def mark_outliers(trades, cfg):
+    """앞뒤 6개월 같은 단지 거래 중앙값보다 outlier_pct% 넘게 싼 거래 → 지분·특수관계 등 이상거래 의심."""
+    pct = float(cfg.get("outlier_pct", 25)) / 100
+    base = [t for t in trades if is_base(t)]
+    for t in trades:
+        t.pop("outlier", None)
+        if not is_base(t):
+            continue
+        lo, hi = shift_date(t["date"], 6), shift_date(t["date"], -6)
+        w = [o["price"] for o in base if o["complex"] == t["complex"] and o["key"] != t["key"] and lo <= o["date"] <= hi]
+        if len(w) >= 4 and t["price"] < statistics.median(w) * (1 - pct):
+            t["outlier"] = True
 
 
 def context_for(t, trades, cfg, comp):
@@ -211,7 +231,7 @@ def context_for(t, trades, cfg, comp):
     ctx["min12"] = min(w12) if w12 else None
 
     flags = []
-    if t.get("dealingGbn") != "직거래":
+    if t.get("dealingGbn") != "직거래" and not t.get("outlier"):
         if comp.get("target_price") and t["price"] < comp["target_price"]:
             flags.append("target")
         if ctx["median6"] and t["price"] <= ctx["median6"] * (1 - cfg["drop_alert_pct"] / 100):
@@ -250,6 +270,8 @@ def format_trade_msg(t, ctx, comp, cfg):
         lines.append(" · ".join(tags))
     if t.get("dealingGbn") == "직거래":
         lines.append("⚠️ 직거래 — 가족 간 거래일 수 있어 시세 판단에선 제외")
+    if t.get("outlier"):
+        lines.append(f"⚠️ 시세보다 {cfg.get('outlier_pct', 25):.0f}% 넘게 낮음 — 지분 거래·특수관계 등 이상거래일 수 있어 판정에서 제외")
     if t.get("correction"):
         lines.append("ℹ️ 기존 신고가 정정된 건일 수 있음")
     return "\n".join(lines)
@@ -375,13 +397,19 @@ def main():
         sys.exit(1)
 
     all_list = sorted(trades.values(), key=lambda t: (t["date"], t["complex"], t["key"]))
+    # config에서 제외 규칙이 바뀌었을 수 있으니 매번 다시 걸러냄
+    all_list = [t for t in all_list if (match_complex(t.get("aptNm", ""), cfg["complexes"]) or {}).get("id") == t["complex"]]
+    mark_outliers(all_list, cfg)
+    kept = {t["key"] for t in all_list}
+    new_trades = [t for t in new_trades if t["key"] in kept]
 
-    if initial:
+    meta = load_json(TG_ID_PATH, {})
+    if initial or (TG_CHAT and not meta.get("welcomed")):
         lines = ["✅ <b>DMC 실거래 감시기 세팅 완료</b>",
                  f"{cfg['backfill_from'].replace('-', '.')}~ 전용 {cfg['area_min']:.0f}~{cfg['area_max']:.0f}㎡ 매매 {len(all_list)}건 수집", ""]
         for cid, c in comps.items():
             mine = [t for t in all_list if t["complex"] == cid and is_valid(t)]
-            nm = ", ".join(sorted(all_names.get(cid, []))) or "데이터에서 이름을 못 찾음 — config 확인 필요"
+            nm = ", ".join(sorted({t["aptNm"] for t in all_list if t["complex"] == cid})) or "데이터에서 이름을 못 찾음 — config 확인 필요"
             if mine:
                 last = mine[-1]
                 ctx = context_for(last, all_list, cfg, c)
@@ -391,7 +419,10 @@ def main():
                 lines.append(f"<b>{c['name']}</b> ({nm})\n해당 기간 84㎡ 거래 없음")
         lines += ["", "이제부터 새 신고가 뜨면 바로 알려줄게."]
         send("\n".join(lines))
-    else:
+        if TG_CHAT:
+            DATA_DIR.mkdir(exist_ok=True)
+            TG_ID_PATH.write_text(json.dumps({"chat_id": int(TG_CHAT), "welcomed": True}), encoding="utf-8")
+    if not initial and new_trades is not None:
         new_trades.sort(key=lambda t: t["date"])
         if len(new_trades) > 8:
             send(f"🏠 <b>새 실거래 {len(new_trades)}건</b> — 목표가·하락 신호 건만 따로 보낼게.")
@@ -408,7 +439,7 @@ def main():
         "lawd": cfg["lawd_name"],
         "area": [cfg["area_min"], cfg["area_max"]],
         "complexes": [{k: c.get(k) for k in ("id", "name", "target_price", "target_label")} for c in cfg["complexes"]],
-        "names": {k: sorted(v) for k, v in all_names.items()},
+        "names": {cid: sorted({t["aptNm"] for t in all_list if t["complex"] == cid}) for cid in comps},
         "trades": all_list,
     }
     TRADES_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
