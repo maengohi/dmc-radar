@@ -20,7 +20,9 @@
         "서대문센트럴"
       ],
       "target_price": 130000,
-      "target_label": "13억 미만(12억대)"
+      "target_label": "13억 미만(12억대)",
+      "watch_price": 140000,
+      "watch_label": "14억 미만(사정권 접근)"
     },
     {
       "id": "ecoxi",
@@ -32,7 +34,9 @@
         "임대"
       ],
       "target_price": 130000,
-      "target_label": "13억 미만(12억대)"
+      "target_label": "13억 미만(12억대)",
+      "watch_price": 140000,
+      "watch_label": "14억 미만(사정권 접근)"
     },
     {
       "id": "classis",
@@ -43,8 +47,8 @@
       "exclude": [
         "임대"
       ],
-      "target_price": 115000,
-      "target_label": "11.5억 미만"
+      "target_price": 110000,
+      "target_label": "11억 미만"
     }
   ],
   "outlier_pct": 25.0

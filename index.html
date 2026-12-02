@@ -245,6 +245,7 @@ function table() {
       const c = name(t.complex), b = [];
       (t.flags || []).includes("target") && b.push(`<span class="badge hot">목표가</span>`);
       (t.flags || []).includes("low") && b.push(`<span class="badge hot">신저가</span>`);
+      (t.flags || []).includes("watch") && b.push(`<span class="badge hot">사정권</span>`);
       (t.flags || []).includes("drop") && b.push(`<span class="badge hot">하락</span>`);
       t.dealingGbn === "직거래" && b.push(`<span class="badge">직거래</span>`);
       t.cancelled && b.push(`<span class="badge">해제</span>`);
