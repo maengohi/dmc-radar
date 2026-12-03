@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-02T16:46:10+09:00",
+ "updated": "2026-12-03T21:39:19+09:00",
  "lawd": "서울 서대문구",
  "area": [
   82.0,
@@ -21,8 +21,8 @@
   {
    "id": "classis",
    "name": "DMC래미안클라시스",
-   "target_price": 115000,
-   "target_label": "11.5억 미만"
+   "target_price": 110000,
+   "target_label": "11억 미만"
   }
  ],
  "names": {
