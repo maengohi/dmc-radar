@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-04T20:33:03+09:00",
+ "updated": "2026-12-05T04:07:22+09:00",
  "lawd": "서울 서대문구",
  "area": [
   82.0,
@@ -3458,6 +3458,22 @@
    "rgstDate": "",
    "aptDong": "",
    "firstSeen": "2026-12-02T16:27:40+09:00"
+  },
+  {
+   "key": "classis|84.90|2026-11-17|3|120000#0",
+   "complex": "classis",
+   "aptNm": "DMC래미안클라시스",
+   "area": 84.9,
+   "floor": "3",
+   "price": 120000,
+   "date": "2026-11-17",
+   "dealingGbn": "중개거래",
+   "cancelled": false,
+   "cancelDate": "",
+   "rgstDate": "",
+   "aptDong": "",
+   "firstSeen": "2026-12-05T04:07:22+09:00",
+   "flags": []
   },
   {
    "key": "ipark|84.98|2026-11-20|10|149000#0",
