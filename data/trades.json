@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-16T01:49:46+09:00",
+ "updated": "2026-12-16T13:45:44+09:00",
  "lawd": "서울 서대문구",
  "area": [
   82.0,
@@ -3489,6 +3489,22 @@
    "rgstDate": "",
    "aptDong": "",
    "firstSeen": "2026-12-02T16:27:40+09:00"
+  },
+  {
+   "key": "ipark|84.98|2026-11-27|13|148500#0",
+   "complex": "ipark",
+   "aptNm": "DMC센트럴아이파크",
+   "area": 84.98,
+   "floor": "13",
+   "price": 148500,
+   "date": "2026-11-27",
+   "dealingGbn": "중개거래",
+   "cancelled": false,
+   "cancelDate": "",
+   "rgstDate": "",
+   "aptDong": "",
+   "firstSeen": "2026-12-16T13:45:44+09:00",
+   "flags": []
   }
  ]
 }
