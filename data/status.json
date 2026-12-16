@@ -1,10 +1,11 @@
 {
- "lastRun": "2026-12-16T19:12:46+09:00",
+ "lastRun": "2026-12-17T00:22:51+09:00",
  "months": [
   "202610",
   "202612"
  ],
- "ok": false,
- "error": "202610 조회 실패: <urlopen error timed out>",
- "lastSuccess": "2026-12-16T13:45:44+09:00"
+ "ok": true,
+ "lastSuccess": "2026-12-17T00:22:51+09:00",
+ "newCount": 0,
+ "total": 231
 }
