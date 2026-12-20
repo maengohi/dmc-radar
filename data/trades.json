@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-20T00:28:52+09:00",
+ "updated": "2026-12-20T10:55:56+09:00",
  "lawd": "서울 서대문구",
  "area": [
   82.0,
@@ -3365,8 +3365,8 @@
    "dealingGbn": "중개거래",
    "cancelled": false,
    "cancelDate": "",
-   "rgstDate": "",
-   "aptDong": "",
+   "rgstDate": "26.12.15",
+   "aptDong": "104",
    "firstSeen": "2026-12-02T16:27:40+09:00"
   },
   {
